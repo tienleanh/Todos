@@ -1,63 +1,104 @@
-// This code makes a to-do list app work. It's like instructions for the computer.
+// This code implements a to-do list app that allows users to add, edit, and delete tasks dynamically.
 
-// First, find important parts of the webpage:
-const form = document.querySelector('form');  // The form where you add new to-dos.
-const textarea = form.querySelector('textarea');  // The box where you type your to-do.
-const addBtn = document.getElementById('addBtn');  // The button to add the to-do.
-const todoContainer = document.querySelector('.todoContainer');  // The area that holds all to-dos.
+// Select key elements from the DOM:
+const form = document.querySelector('form'); // The form for adding new to-dos.
+const textarea = form.querySelector('textarea'); // The input box for typing to-do text.
+const todoContainer = document.querySelector('.todoContainer'); // The container for displaying to-do items.
 
-// Listen for when the form is submitted (like clicking the add button):
-form.addEventListener('submit', (e) => {
-  e.preventDefault();  // Stop the page from refreshing.
-  const text = textarea.value.trim();  // Get what you typed, remove extra spaces.
-  if (!text) return;  // If nothing was typed, do nothing.
-  addTodo(text);  // Add the new to-do.
-  textarea.value = '';  // Clear the typing box.
-});
+// Event listener for form submission:
+form.addEventListener('submit', handleFormSubmit);
 
-// Function to add a new to-do:
-function addTodo(text) {
-  const todo = document.createElement('div');  // Make a new box for the to-do.
-  todo.classList.add('todo');  // Give it a style name.
-  todo.innerHTML = `
-    <p>${text}</p>  <!-- The text of the to-do. -->
-    <div class="btnContainer">
-      <button class="iconBtn editBtn">
-        <i class="fa-solid fa-pen-to-square"></i>  <!-- Edit button icon. -->
-      </button>
-      <button class="iconBtn deleteBtn">
-        <i class="fa-solid fa-delete-left"></i>  <!-- Delete button icon. -->
-      </button>
-    </div>
-  `;
-  todoContainer.appendChild(todo);  // Put the new to-do in the list.
+// Handles form submission to add a new to-do:
+function handleFormSubmit(event) {
+  event.preventDefault(); // Prevent page refresh.
+  const text = textarea.value.trim(); // Get and trim the input text.
+  if (!text) return; // Do nothing if the input is empty.
+  addTodo(text); // Add the new to-do item.
+  textarea.value = ''; // Clear the input box.
 }
 
-// Listen for clicks in the to-do list area:
-todoContainer.addEventListener('click', (e) => {
-  const target = e.target.closest('button');  // Find the button that was clicked.
-  if (!target) return;  // If no button, do nothing.
+// Creates a button element with specified class and icon:
+function createButton(className, iconHTML) {
+  const button = document.createElement('button');
+  button.classList.add('iconBtn', className);
+  button.innerHTML = iconHTML;
+  return button;
+}
 
-  const todo = target.closest('.todo');  // Find the to-do box.
+// Adds a new to-do item to the container:
+function addTodo(text) {
+  const todo = document.createElement('div');
+  todo.classList.add('todo'); // Add styling class.
 
-  if (target.classList.contains('deleteBtn')) {
-    todo.remove();  // Delete the to-do.
-  } else if (target.classList.contains('editBtn')) {
-    const p = todo.querySelector('p');  // Get the text part.
-    const editTextarea = document.createElement('textarea');  // Make a new typing box.
-    editTextarea.value = p.textContent;  // Put the old text in it.
-    todo.replaceChild(editTextarea, p);  // Swap text with typing box.
+  const todoText = document.createElement('p'); // Create the text element.
+  todoText.textContent = text;
 
-    const saveBtn = document.createElement('button');  // Make a save button.
-    saveBtn.textContent = 'Save';
-    saveBtn.classList.add('saveBtn');
-    todo.querySelector('.btnContainer').appendChild(saveBtn);  // Add it.
+  const btnContainer = createButtonContainer(); // Create the button container.
+  todo.append(todoText, btnContainer); // Add text and buttons to the to-do item.
+  todoContainer.appendChild(todo); // Add the to-do item to the container.
+}
 
-    saveBtn.addEventListener('click', () => {  // When save is clicked:
-      const newP = document.createElement('p');  // Make new text part.
-      newP.textContent = editTextarea.value.trim();  // Get new text, remove spaces.
-      todo.replaceChild(newP, editTextarea);  // Swap back.
-      saveBtn.remove();  // Remove save button.
-    }, { once: true });  // Listen only once.
+// Creates the button container with edit and delete buttons:
+function createButtonContainer() {
+  const btnContainer = document.createElement('div');
+  btnContainer.classList.add('btnContainer');
+
+  const editBtn = createButton('editBtn', '<i class="fa-solid fa-pen-to-square"></i>');
+  const deleteBtn = createButton('deleteBtn', '<i class="fa-solid fa-delete-left"></i>');
+
+  btnContainer.append(editBtn, deleteBtn);
+  return btnContainer;
+}
+
+// Event listener for clicks in the to-do container:
+todoContainer.addEventListener('click', handleTodoClick);
+
+// Handles clicks on to-do items (edit or delete):
+function handleTodoClick(event) {
+  const button = event.target.closest('button'); // Find the clicked button.
+  if (!button) return; // Do nothing if no button was clicked.
+
+  const todo = button.closest('.todo'); // Find the parent to-do item.
+  if (button.classList.contains('deleteBtn')) {
+    deleteTodo(todo); // Handle delete action.
+  } else if (button.classList.contains('editBtn')) {
+    editTodo(todo); // Handle edit action.
   }
-});
+}
+
+// Deletes a to-do item:
+function deleteTodo(todo) {
+  todo.remove(); // Remove the to-do item from the DOM.
+}
+
+// Edits a to-do item:
+function editTodo(todo) {
+  const todoText = todo.querySelector('p'); // Get the text element.
+  const editTextarea = document.createElement('textarea'); // Create a textarea for editing.
+  editTextarea.value = todoText.textContent; // Pre-fill the textarea with the current text.
+  todo.replaceChild(editTextarea, todoText); // Replace the text element with the textarea.
+
+  const saveBtn = createSaveButton(); // Create a save button.
+  todo.querySelector('.btnContainer').appendChild(saveBtn); // Add the save button.
+
+  saveBtn.addEventListener('click', () => saveTodo(todo, editTextarea, saveBtn), { once: true });
+}
+
+// Creates a save button:
+function createSaveButton() {
+  const saveBtn = document.createElement('button');
+  saveBtn.textContent = 'Save';
+  saveBtn.classList.add('saveBtn');
+  return saveBtn;
+}
+
+// Saves the edited to-do item:
+function saveTodo(todo, editTextarea, saveBtn) {
+  const newText = editTextarea.value.trim(); // Get and trim the new text.
+  if (!newText) return; // Do nothing if the new text is empty.
+
+  const newTodoText = document.createElement('p'); // Create a new text element.
+  newTodoText.textContent = newText; // Set the new text.
+  todo.replaceChild(newTodoText, editTextarea); // Replace the textarea with the new text element.
+  saveBtn.remove(); // Remove the save button.
+}
