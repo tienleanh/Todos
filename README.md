@@ -1,1 +1,2 @@
-Beginner Todo  Project [HTML CSS & JavaScript]
+Beginner Todo  Project [HTML CSS & JavaScript] @Smoljames
+
