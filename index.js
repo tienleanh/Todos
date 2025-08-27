@@ -5,6 +5,22 @@ const form = document.querySelector('form'); // The form for adding new to-dos.
 const textarea = form.querySelector('textarea'); // The input box for typing to-do text.
 const todoContainer = document.querySelector('.todoContainer'); // The container for displaying to-do items.
 
+// Load and save helpers for persisting todos in localStorage
+function loadTodos() {
+  let storedTodos = [];
+  try {
+    storedTodos = JSON.parse(localStorage.getItem('todos')) || [];
+  } catch {
+    storedTodos = [];
+  }
+  storedTodos.forEach((text) => addTodo(text, false));
+}
+
+function saveTodos() {
+  const todos = Array.from(document.querySelectorAll('.todo p')).map((p) => p.textContent);
+  localStorage.setItem('todos', JSON.stringify(todos));
+}
+
 // Event listener for form submission:
 form.addEventListener('submit', handleFormSubmit);
 
@@ -26,7 +42,7 @@ function createButton(className, iconHTML) {
 }
 
 // Adds a new to-do item to the container:
-function addTodo(text) {
+function addTodo(text, shouldSave = true) {
   const todo = document.createElement('div');
   todo.classList.add('todo'); // Add styling class.
 
@@ -36,6 +52,8 @@ function addTodo(text) {
   const btnContainer = createButtonContainer(); // Create the button container.
   todo.append(todoText, btnContainer); // Add text and buttons to the to-do item.
   todoContainer.appendChild(todo); // Add the to-do item to the container.
+
+  if (shouldSave) saveTodos();
 }
 
 // Creates the button container with edit and delete buttons:
@@ -69,6 +87,7 @@ function handleTodoClick(event) {
 // Deletes a to-do item:
 function deleteTodo(todo) {
   todo.remove(); // Remove the to-do item from the DOM.
+  saveTodos();
 }
 
 // Edits a to-do item:
@@ -101,4 +120,8 @@ function saveTodo(todo, editTextarea, saveBtn) {
   newTodoText.textContent = newText; // Set the new text.
   todo.replaceChild(newTodoText, editTextarea); // Replace the textarea with the new text element.
   saveBtn.remove(); // Remove the save button.
+  saveTodos();
 }
+
+// Initialize stored todos on load
+loadTodos();
